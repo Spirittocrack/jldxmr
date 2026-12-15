@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S&P 500 Quantitative Research Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand-group">
+        <span class="brand-title">S&P 500 Quantitative Research Platform</span>
+        <span class="brand-subtitle">Point-in-Time Universe / Alpha158 Factors / Temporal Transformer</span>
+      </div>
+      <div class="header-provenance">
+        <span class="prov-item mono" id="headerSessionDate">September 10, 2026</span>
+        <span class="prov-sep">/</span>
+        <span class="prov-item mono" id="headerCoverage">503 active · 501 evaluated</span>
+        <span class="prov-sep">/</span>
+        <span class="prov-item">Updated daily after market close</span>
+        <a href="https://github.com/marwan602/quant-research-platform" target="_blank" rel="noopener noreferrer" class="source-link">GitHub →</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-bar">
+    <div class="nav-container">
+      <button class="nav-btn active" data-tab="signals">Daily Forecast</button>
+      <button class="nav-btn" data-tab="portfolio">Model Portfolio</button>
+      <button class="nav-btn" data-tab="overview">Forward Performance</button>
+      <button class="nav-btn" data-tab="research">Empirical Benchmarks</button>
+      <button class="nav-btn" data-tab="methodology">Technical Appendix</button>
+    </div>
+  </nav>
+
+  <main class="main-content">
+
+    <div id="dataLoadErrorBanner" class="editorial-notice-bar" style="display: none; background: rgba(220, 38, 38, 0.1); border-left: 3px solid #dc2626; color: var(--text-primary); margin-bottom: 24px;">
+      <strong>Data Unavailable:</strong> Failed to load research data snapshot. Please ensure the pipeline data payloads are present in <code>docs/data/</code>.
+    </div>
+
+    <!-- Tab 1: Daily Forecast (Primary Landing View) -->
+    <section id="pane-signals" class="tab-pane active">
+      <div class="article-header">
+        <h1 class="article-title">Today's 5-Day Forecast</h1>
+        <p class="article-subline">Cross-sectional return expectations generated at market close across the evaluated S&P 500 universe.</p>
+      </div>
+
+      <div class="columns-split">
+        <div class="split-col">
+          <div class="table-headline">
+            <span class="headline-text">Highest-Ranked Equities</span>
+            <span class="headline-meta">Top 10 Model Signals</span>
+          </div>
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">Rank</th>
+                <th>Ticker</th>
+                <th>Company Name</th>
+                <th>Sector</th>
+                <th style="text-align: right;">5-Day Forecast</th>
+              </tr>
+            </thead>
+            <tbody id="topLongsTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="split-col">
+          <div class="table-headline">
+            <span class="headline-text">Lowest-Ranked Equities</span>
+            <span class="headline-meta">Bottom 10 Model Signals</span>
+          </div>
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">Rank</th>
+                <th>Ticker</th>
+                <th>Company Name</th>
+                <th>Sector</th>
+                <th style="text-align: right;">5-Day Forecast</th>
+              </tr>
+            </thead>
+            <tbody id="bottomShortsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="full-width-section">
+        <div class="table-header-controls">
+          <div>
+            <div class="table-headline-title">Complete Evaluated Universe</div>
+            <div class="table-headline-desc mono" id="tableFilterCount">Showing 501 of 501 equities</div>
+          </div>
+          <div class="table-filters-group">
+            <input type="text" id="signalSearchInput" class="filter-input" placeholder="Filter by ticker, name, or sector...">
+            <select id="sectorFilter" class="filter-select">
+              <option value="ALL">All GICS Sectors</option>
+            </select>
+            <select id="decileFilter" class="filter-select">
+              <option value="ALL">All Deciles (1 to 10)</option>
+              <option value="1">Decile 1 (Top 10%)</option>
+              <option value="2">Decile 2</option>
+              <option value="3">Decile 3</option>
+              <option value="4">Decile 4</option>
+              <option value="5">Decile 5</option>
+              <option value="6">Decile 6</option>
+              <option value="7">Decile 7</option>
+              <option value="8">Decile 8</option>
+              <option value="9">Decile 9</option>
+              <option value="10">Decile 10 (Bottom 10%)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-scroll-wrap">
+          <table class="editorial-table full-table">
+            <thead>
+              <tr>
+                <th data-sort="rank" style="width: 60px;">Rank</th>
+                <th data-sort="ticker" style="width: 80px;">Ticker</th>
+                <th data-sort="name">Company Name</th>
+                <th data-sort="sector">GICS Sector</th>
+                <th data-sort="pred_return_pct" style="text-align: right;">5-Day Forecast</th>
+                <th data-sort="decile" style="text-align: center; width: 80px;">Decile</th>
+              </tr>
+            </thead>
+            <tbody id="allSignalsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Model Portfolio & Rebalance -->
+    <section id="pane-portfolio" class="tab-pane">
+      <div class="article-header">
+        <h1 class="article-title">Model Portfolio & Rebalancing Worksheet</h1>
+        <p class="article-subline">Top-decile equal-weighted portfolio of 50 holdings (2.0% target each), rebalanced on a 5-trading-day cycle.</p>
+      </div>
+
+      <div class="editorial-notice-bar" id="portfolioSectorCallout">
+        Lead Sector: Information Technology (56.0% · 28 of 50 holdings). Sector weights are a consequence of the model's stock rankings; no sector targets are imposed.
+      </div>
+
+      <div class="rebalance-workspace">
+        <div class="worksheet-sidebar">
+          <div class="sidebar-title">Rebalance Parameters</div>
+
+          <div class="control-group">
+            <label class="control-label">Allocation Mode</label>
+            <div class="toggle-pair">
+              <button class="toggle-btn active" id="btnModeCleanSlate">Fresh Cash Allocation</button>
+              <button class="toggle-btn" id="btnModeRebalance">Rebalance Active Portfolio</button>
+            </div>
+          </div>
+
+          <!-- Holdings Manager (Active in Rebalance Mode) -->
+          <div id="holdingsManagerBox" style="display: none; margin-bottom: 16px; padding: 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+              <span class="control-label" style="margin: 0; font-weight: 600;">Current Holdings</span>
+              <span id="holdingsSourceBadge" class="headline-meta" style="font-size: 10px; color: var(--accent);">Prior Cycle (2026-08-24)</span>
+            </div>
+            <p style="font-size: 11px; color: var(--text-muted); line-height: 1.35; margin: 0 0 10px 0;">
+              <em>Current holdings are your portfolio now; target holdings come from today's model.</em>
+            </p>
+            <div style="display: flex; gap: 4px; margin-bottom: 8px;">
+              <button class="toggle-btn active" id="btnLoadPriorCycle" style="font-size: 10px; padding: 3px 6px; flex: 1.2;">Prior Cycle</button>
+              <button class="toggle-btn" id="btnToggleCustomHoldings" style="font-size: 10px; padding: 3px 6px; flex: 1;">Paste / Edit</button>
+              <button class="toggle-btn" id="btnClearHoldings" style="font-size: 10px; padding: 3px 6px;">Clear</button>
+            </div>
+            <div id="customHoldingsSection" style="display: none; margin-top: 8px;">
+              <textarea id="customHoldingsInput" rows="5" style="width: 100%; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 6px; background: var(--bg-dark); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 3px; resize: vertical;" placeholder="AAPL, 2.0% (percentage)&#10;MSFT, 0.02 (weight fraction)&#10;NVDA, 2500 ($2,500 position)&#10;TSLA, $5,000 ($5,000 position)"></textarea>
+              <div id="customHoldingsError" style="display: none; margin-top: 6px; font-size: 10.5px; color: #f87171; background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); padding: 4px 8px; border-radius: 3px; line-height: 1.4;"></div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
+                <span id="customHoldingsInvestedLabel" class="mono" style="font-size: 10px; color: var(--text-muted);">Invested: 100.0%</span>
+                <button class="toggle-btn active" id="btnApplyCustomHoldings" style="font-size: 10px; padding: 3px 8px;">Apply</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="calcCapitalInput">Portfolio Capital ($ USD)</label>
+            <input type="number" id="calcCapitalInput" class="control-input mono" value="100000" min="1000" step="1000">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="calcMinTradeInput">Minimum Trade Filter ($ USD)</label>
+            <input type="number" id="calcMinTradeInput" class="control-input mono" value="100" min="10" step="10">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="calcCostBpsInput">Turnover Friction Model</label>
+            <select id="calcCostBpsInput" class="control-select">
+              <option value="10">10 bps per unit turnover (Baseline)</option>
+              <option value="15">15 bps (Conservative)</option>
+              <option value="5">5 bps (Low Impact)</option>
+            </select>
+          </div>
+
+          <div class="worksheet-summary-block">
+            <div class="summary-line">
+              <span class="line-label">Target Positions</span>
+              <span class="line-val mono" id="calcTargetPositionsCount">50 Equities</span>
+            </div>
+            <div class="summary-line" id="calcCurrentPositionsLine" style="display: none;">
+              <span class="line-label">Current Positions</span>
+              <span class="line-val mono" id="calcCurrentPositionsVal">50 Equities (100.0%)</span>
+            </div>
+            <div class="summary-line" id="calcAllocPerStockLine">
+              <span class="line-label">Capital / Position</span>
+              <span class="line-val mono" id="calcAllocPerStock">$2,000.00</span>
+            </div>
+            <div class="summary-line">
+              <span class="line-label" id="calcTradeBreakdownLabel">Order Breakdown</span>
+              <span class="line-val mono" id="calcTradeBreakdownVal">50 Buys</span>
+            </div>
+            <div class="summary-line">
+              <span class="line-label" id="calcVolumeLabel">Gross Order Volume</span>
+              <span class="line-val mono" id="calcGrossVolume">$100,000.00</span>
+            </div>
+            <div class="summary-line">
+              <span class="line-label">Turnover Friction</span>
+              <span class="line-val mono" id="calcEstCost">$100.00 (10 bps)</span>
+            </div>
+          </div>
+
+          <button class="action-btn" id="btnExportCsv">Download Execution Ticket (CSV)</button>
+        </div>
+
+        <div class="worksheet-main">
+          <div class="section-figure">
+            <div class="figure-title-bar">
+              <span class="figure-label">Sector Allocation of Target Portfolio</span>
+              <span class="figure-caption">50 top-decile equities</span>
+            </div>
+            <div style="height: 180px; width: 100%;">
+              <canvas id="sectorChart"></canvas>
+            </div>
+          </div>
+
+          <div class="section-table-wrap">
+            <div class="table-headline">
+              <span class="headline-text" id="rebalanceTableHeading">Target Allocation Ticket (50 Holdings)</span>
+              <span class="headline-meta" id="rebalanceTableBadge">2.00% Weight Each</span>
+            </div>
+            <div class="table-scroll-wrap" style="max-height: 480px;">
+              <table class="editorial-table">
+                <thead id="rebalanceTableHead">
+                  <tr>
+                    <th>Ticker</th>
+                    <th>Company Name</th>
+                    <th>Sector</th>
+                    <th style="text-align: right;">Target Weight</th>
+                    <th style="text-align: right;">Target Value</th>
+                    <th style="text-align: center;">Decile</th>
+                    <th style="text-align: center;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="rebalanceTicketTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Forward Performance -->
+    <section id="pane-overview" class="tab-pane">
+      <div class="article-header">
+        <h1 class="article-title">Out-of-Sample Performance & Forward Tracking</h1>
+        <p class="article-subline">Completed out-of-sample evidence (2024–2026) alongside post-deployment live forward monitoring.</p>
+      </div>
+
+      <div class="empirical-split-grid">
+        <div class="empirical-block">
+          <div class="block-eyebrow">Historical Out-of-Sample Backtest</div>
+          <div class="block-title">January 2024 to August 2026 (663 Sessions)</div>
+          <div class="metrics-row">
+            <div class="metric-cell">
+              <span class="metric-num font-semibold pos-return" id="histModelReturn">+29.05%</span>
+              <span class="metric-desc">Net Annualized Return (vs <span class="pos-return font-semibold" id="histBenchReturn">+13.69%</span>)</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="histNetSharpe">1.188</span>
+              <span class="metric-desc">Net Sharpe Ratio (vs 1.058)</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num neg-return" id="histMaxDrawdown">−25.15%</span>
+              <span class="metric-desc">Max Drawdown (vs −15.79%)</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="histRankIcir">2.058</span>
+              <span class="metric-desc">Rank ICIR (vs 1.161 GBDT)</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num pos-return" id="histMeanRankIc">+0.0227</span>
+              <span class="metric-desc">Mean Daily Rank IC</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="histTurnover">42.31%</span>
+              <span class="metric-desc">Mean 5-Day Turnover (10 bps)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="empirical-block">
+          <div class="block-eyebrow">Post-Deployment Live Forward Tracking</div>
+          <div class="block-title">September 10, 2026 to Present</div>
+          <div class="metrics-row">
+            <div class="metric-cell">
+              <span class="metric-num font-semibold" id="trackTotalForecasts">501</span>
+              <span class="metric-desc">Forecasts Deployed</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="trackResolvedForecasts">0</span>
+              <span class="metric-desc">Resolved 5-Day Cycles</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num font-semibold" id="trackNetReturn">Active (0.0%)</span>
+              <span class="metric-desc">Realized Net Return</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="trackDirAccuracy">Evaluating</span>
+              <span class="metric-desc">Directional Accuracy</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="trackSharpe">Evaluating</span>
+              <span class="metric-desc">Realized Sharpe Ratio</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-num" id="trackDrawdown">0.00%</span>
+              <span class="metric-desc">Live Forward Drawdown</span>
+            </div>
+          </div>
+          <div style="margin-top: 14px; font-size: 11.5px; color: var(--text-muted);">
+            Holding Cycle Status: First 5-day cycle matures on <span id="liveResolutionDate" class="mono font-semibold" style="color: var(--text-primary);">Sep 17, 2026</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="figure-container">
+        <div class="figure-header">
+          <div>
+            <div class="figure-heading">Figure 1: Cumulative Return & Drawdown Trajectory</div>
+            <div class="figure-subheading">Walk-forward out-of-sample backtest linked to the live forward testing series via multiplicative NAV compounding.</div>
+          </div>
+          <div class="figure-controls">
+            <button class="toggle-btn active" id="btnToggleCumulative">Cumulative Return</button>
+            <button class="toggle-btn" id="btnToggleDrawdown">Underwater Drawdown</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="overviewChart"></canvas>
+        </div>
+        <div class="figure-caption-bar">
+          <span><strong style="color: #E07A5F; font-size: 14px;">—</strong> Primary Model: Transformer Long-Only Net (<span class="pos-return font-semibold">+98.67%</span> OOS)</span>
+          <span style="margin-left: 20px;"><strong style="color: #94A3B8; font-size: 14px;">- -</strong> Benchmark: S&P 500 Equal-Weighted (<span class="pos-return font-semibold">+40.29%</span> OOS)</span>
+          <span style="margin-left: auto;" class="mono">Vertical marker: Live forward testing commenced September 2026</span>
+        </div>
+      </div>
+
+      <div class="full-width-section">
+        <div class="table-header-controls">
+          <div>
+            <div class="table-headline-title">Forward Prediction Archive & Realization Log</div>
+            <div class="table-headline-desc mono" id="archiveFilterCount">Showing 501 of 501 forward forecasts</div>
+          </div>
+          <div class="table-filters-group">
+            <div class="toggle-pair">
+              <button class="toggle-btn active" id="btnShowPending">Pending (501)</button>
+              <button class="toggle-btn" id="btnShowResolved">Resolved (0)</button>
+              <button class="toggle-btn" id="btnShowAllArchive">All</button>
+            </div>
+            <select id="archiveDateFilter" class="filter-select">
+              <option value="ALL">All Generation Dates</option>
+            </select>
+            <input type="text" id="archiveSearchInput" class="filter-input" placeholder="Filter ticker or company..." style="width: 200px;">
+          </div>
+        </div>
+
+        <div id="archiveSessionSummary" class="editorial-notice-bar" style="margin-bottom: 14px; display: none; font-family: var(--font-sans); font-size: 12.5px;">
+        </div>
+
+        <div class="table-scroll-wrap" style="max-height: 440px;">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th style="width: 110px;">Generated Date</th>
+                <th style="width: 75px;">Ticker</th>
+                <th>Company Name</th>
+                <th style="text-align: right; width: 150px;">Predicted 5-Day Return</th>
+                <th style="width: 140px;">Target Resolution</th>
+                <th style="text-align: right; width: 140px;">Realized Return</th>
+                <th style="text-align: center; width: 100px;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="archiveTableBody"></tbody>
+          </table>
+        </div>
+        <div id="archivePaginationControls" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 2px 0 2px; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">
+          <span id="archivePaginationInfo">Showing 501 records</span>
+          <button id="btnArchiveLoadMore" class="filter-select" style="display: none; cursor: pointer; padding: 4px 14px; font-family: var(--font-sans); font-size: 12px;">Load More (+500)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Empirical Benchmarks -->
+    <section id="pane-research" class="tab-pane">
+      <div class="article-header">
+        <h1 class="article-title">Empirical Validation & Model Benchmarks</h1>
+        <p class="article-subline">Head-to-head empirical validation across 663 out-of-sample trading sessions under identical point-in-time universe and 10 bps turnover friction.</p>
+      </div>
+
+      <div class="full-width-section" style="margin-top: 0;">
+        <div class="table-headline">
+          <span class="headline-text">Table 1: Out-of-Sample Performance Summary Matrix (2024 to 2026)</span>
+          <span class="headline-meta">663 Test Sessions</span>
+        </div>
+        <div class="table-scroll-wrap">
+          <table class="editorial-table">
+            <thead>
+              <tr>
+                <th>Model Architecture</th>
+                <th style="text-align: right;">Net Annualized Return</th>
+                <th style="text-align: right;">Annualized Volatility</th>
+                <th style="text-align: right;">Net Sharpe</th>
+                <th style="text-align: right;">Max Drawdown</th>
+                <th style="text-align: right;">Mean Rank IC</th>
+                <th style="text-align: right;">Rank ICIR</th>
+                <th style="text-align: right;">Parameters</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarkMatrixTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="figure-container">
+        <div class="figure-header">
+          <div>
+            <div class="figure-heading">Figure 2: Comparative Walk-Forward Trajectories</div>
+            <div class="figure-subheading">Walk-forward performance curves across the full out-of-sample test horizon.</div>
+          </div>
+          <div class="figure-controls">
+            <button class="toggle-btn active" id="btnResearchReturns">Net Cumulative Return</button>
+            <button class="toggle-btn" id="btnResearchRankIc">Cumulative Rank IC</button>
+            <button class="toggle-btn" id="btnResearchDrawdown">Underwater Drawdown</button>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="researchChart"></canvas>
+        </div>
+      </div>
+
+      <div class="research-note-box">
+        <div class="note-title">Note on Rank ICIR</div>
+        <p class="note-text">
+          Rank ICIR is calculated as the mean daily cross-sectional Spearman rank correlation divided by its standard deviation over the out-of-sample evaluation period. The Temporal Attention Transformer achieved a Rank ICIR of 2.058 (vs 1.265 for Attentive LSTM and 1.161 for LightGBM), reflecting a higher average ranking signal relative to its day-to-day variation.
+        </p>
+      </div>
+    </section>
+
+    <!-- Tab 5: Technical Appendix -->
+    <section id="pane-methodology" class="tab-pane">
+      <div class="article-header">
+        <h1 class="article-title">System Specification & Methodology</h1>
+        <p class="article-subline">Technical reference specification of data pipelines, factor formulations, neural architecture, and cloud automation.</p>
+      </div>
+
+      <div class="appendix-list">
+        <div class="appendix-entry">
+          <div class="entry-num">1</div>
+          <div class="entry-body">
+            <div class="entry-title">Point-in-Time Universe & Survivorship-Bias Mitigation</div>
+            <p class="entry-summary">
+              The platform reconstructs the verified historical constituent membership of the S&P 500 on every trading day from 2015 to present, reducing survivorship bias from bankruptcies, acquisitions, and delistings.
+            </p>
+            <details class="editorial-details">
+              <summary>Technical Details</summary>
+              <div class="details-content">
+                <p>On each historical date, candidate equities are filtered strictly through the point-in-time constituent registry. Ticker symbol changes are tracked across corporate actions. Daily coverage checks verify that historical members have valid daily bars before feature calculation.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="appendix-entry">
+          <div class="entry-num">2</div>
+          <div class="entry-body">
+            <div class="entry-title">Alpha158 Factor Suite</div>
+            <p class="entry-summary">
+              A suite of 158 normalized quantitative technical indicators measuring price dynamics, multi-scale momentum, trailing volatility, and volume concentration across a 60-day rolling lookback window.
+            </p>
+            <details class="editorial-details">
+              <summary>Technical Details</summary>
+              <div class="details-content">
+                <p>Features include normalized candle bodies (KMID, KLEN, KSFT), relative price channels, multi-scale rate of change (ROC5 through ROC60), return dispersion, moving average volume turnover, and volume-weighted average price (VWAP) relationships. Input tensors have shape <code>[N, 60, 158]</code>.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="appendix-entry">
+          <div class="entry-num">3</div>
+          <div class="entry-body">
+            <div class="entry-title">Temporal Attention Transformer Architecture</div>
+            <p class="entry-summary">
+              A sequence-to-scalar architecture utilizing multi-head self-attention to capture direct non-linear interactions across all 60 time steps, projecting to expected 5-day return forecasts.
+            </p>
+            <details class="editorial-details">
+              <summary>Technical Details</summary>
+              <div class="details-content">
+                <p>Features are projected to model dimension <code>d_model = 64</code> with learned positional encodings, processed through 2 multi-head attention layers (4 heads), temporal attention pooling, LayerNorm, and a feed-forward projection head. Total parameters: 98,881 (397 KB checkpoint). CPU inference latency is approximately 10 seconds for 501 equities.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="appendix-entry">
+          <div class="entry-num">4</div>
+          <div class="entry-body">
+            <div class="entry-title">Friction Accounting & Rebalancing Protocol</div>
+            <p class="entry-summary">
+              Portfolios rebalance every 5 trading days. A transaction cost of 10 basis points (0.10%) per unit of portfolio turnover is deducted directly from gross returns.
+            </p>
+            <details class="editorial-details">
+              <summary>Technical Details</summary>
+              <div class="details-content">
+                <p>Net return is computed as <code>R_net(t) = R_gross(t) - Turnover(t) * 0.0010</code>. Portfolios hold 50 equal-weighted equities (2.0% target weight each). Turnover is measured as half the sum of absolute weight changes across rebalance sessions.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="appendix-entry">
+          <div class="entry-num">5</div>
+          <div class="entry-body">
+            <div class="entry-title">Automated Serverless Cloud Orchestration</div>
+            <p class="entry-summary">
+              An automated pipeline executed by GitHub Actions every weekday after market close at 22:00 UTC. Ingests raw market bars into private storage and publishes derived research forecasts to GitHub Pages.
+            </p>
+            <details class="editorial-details">
+              <summary>Technical Details</summary>
+              <div class="details-content">
+                <p>The workflow uses dual-repository separation to keep raw price data confidential while publishing public forecasts. The pipeline validates that the ingested market date matches target date, checks constituent coverage (≥90%), evaluates inference coverage (≥85%), and updates the static JSON payloads feeding this site.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <div class="appendix-footer">
+        <a href="https://github.com/marwan602/quant-research-platform" target="_blank" rel="noopener noreferrer" class="source-link">View complete Python codebase, training checkpoints, and research logs on GitHub →</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Stock Factor Profile Modal -->
+  <div id="stockModalOverlay" class="modal-overlay">
+    <div class="modal-window">
+      <div class="modal-header-bar">
+        <div>
+          <div class="modal-symbol mono" id="modalTicker">AAPL</div>
+          <div class="modal-company" id="modalName">Apple Inc.</div>
+        </div>
+        <button id="modalCloseBtn" class="modal-close" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-meta-line">
+        <span id="modalSector">Information Technology</span> · <span id="modalSubIndustry">Consumer Electronics</span>
+      </div>
+      <div class="modal-metrics-strip">
+        <div class="modal-metric">
+          <span class="m-label">5-Day Expected Return</span>
+          <span class="m-val mono font-semibold" id="modalReturn">+2.45%</span>
+        </div>
+        <div class="modal-metric">
+          <span class="m-label">Decile Assignment</span>
+          <span class="m-val mono" id="modalDecile">Decile 1 (Rank #14)</span>
+        </div>
+      </div>
+      <div class="modal-factors-title">Factor Percentile Profile (Trailing 60 Days)</div>
+      <div class="modal-factors-grid">
+        <div class="factor-row">
+          <span class="factor-name">Momentum (ROC20)</span>
+          <span class="factor-num mono" id="barValMom">78.2%</span>
+          <div class="factor-track"><div class="factor-bar" id="barFillMom" style="width: 78.2%;"></div></div>
+        </div>
+        <div class="factor-row">
+          <span class="factor-name">Volatility (STD20)</span>
+          <span class="factor-num mono" id="barValVol">42.1%</span>
+          <div class="factor-track"><div class="factor-bar" id="barFillVol" style="width: 42.1%;"></div></div>
+        </div>
+        <div class="factor-row">
+          <span class="factor-name">Reversal Bias (MA20)</span>
+          <span class="factor-num mono" id="barValRev">61.0%</span>
+          <div class="factor-track"><div class="factor-bar" id="barFillRev" style="width: 61.0%;"></div></div>
+        </div>
+        <div class="factor-row">
+          <span class="factor-name">Volume Liquidity</span>
+          <span class="factor-num mono" id="barValLiq">94.5%</span>
+          <div class="factor-track"><div class="factor-bar" id="barFillLiq" style="width: 94.5%;"></div></div>
+        </div>
+        <div class="factor-row">
+          <span class="factor-name">Trend Ratio (MA10/50)</span>
+          <span class="factor-num mono" id="barValTrend">83.4%</span>
+          <div class="factor-track"><div class="factor-bar" id="barFillTrend" style="width: 83.4%;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <span>S&P 500 Quantitative Research Platform · Attentive Transformer Architecture</span>
+      <span class="footer-note">Published research artifact. Not financial advice or trade solicitation.</span>
+    </div>
+  </footer>
+
+  <script src="rebalance.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

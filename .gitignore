@@ -1,0 +1,25 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# Data files (keep raw & processed data local/private)
+/data/
+!docs/data/
+*.parquet
+*.csv
+
+# Python environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment secrets
+.env
+.env*.local
+!.env.example
+
+# Model training logs & temporary scratch files
+models/*_tmp*
+*.log
+
+# OS generated
+Thumbs.db
+.DS_Store
